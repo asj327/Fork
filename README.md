@@ -21,12 +21,14 @@ guess up as a prediction: Jev evaluates options, it does not foresee outcomes.
 
 ```bash
 npm install          # once, installs TypeScript
+cp .env.example .env # paste your own OpenCode Go key
 npm start            # builds, then serves http://localhost:5173
 ```
 
-The key never reaches the browser. The server reads `OPENCODE_GO_API_KEY` from
-the environment, falling back to `~/.hermes/.env`, and calls
-`https://opencode.ai/inference/go/...`.
+The key never reaches the browser and is never committed. The server looks for
+`OPENCODE_GO_API_KEY` in this order: the environment, `./.env`, then
+`~/.hermes/.env`; `/api/health` reports which one won (`keySource`), never the
+value. Requests go to `https://opencode.ai/inference/go/...`.
 
 ```
 PORT=5173            # server port
@@ -51,6 +53,23 @@ FORK_BASE_URL=https://opencode.ai/inference/go
   every step, so it stays an essence of the decisions instead of a transcript.
 - **Copy path** puts the chosen trail on the clipboard as plain text.
 - Everything persists to `localStorage`; corrupt storage salvages what it can.
+
+## Running it as a teammate
+
+The repo ships no key, and a key is tied to one account, so bring your own
+(OpenCode Go, from opencode.ai):
+
+```bash
+npm ci
+cp .env.example .env   # paste your OPENCODE_GO_API_KEY
+npm start
+```
+
+Your key pays for your own runs; don't commit it (`.env` is gitignored). Without
+one the app still loads and runs — the pill in the masthead says `no API key` and
+the three POST routes answer `503` with the reason, instead of making numbers up.
+`~/.hermes/.env` is only a convenience for machines that already have Hermes
+installed; `./.env` is the portable option.
 
 ## Test
 

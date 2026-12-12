@@ -38,15 +38,29 @@ const TYPES = {
   ".ico": "image/x-icon",
 };
 
-function loadKey() {
-  if (process.env.OPENCODE_GO_API_KEY) return process.env.OPENCODE_GO_API_KEY;
+function readEnvFile(path) {
   try {
-    return parseEnv(readFileSync(join(homedir(), ".hermes", ".env"), "utf8")).OPENCODE_GO_API_KEY ?? "";
+    return parseEnv(readFileSync(path, "utf8")).OPENCODE_GO_API_KEY ?? "";
   } catch {
     return "";
   }
 }
-const KEY = loadKey();
+
+/** Key lookup order: environment, then ./.env, then ~/.hermes/.env. Value never logged. */
+function loadKey() {
+  const sources = [
+    ["environment", () => process.env.OPENCODE_GO_API_KEY ?? ""],
+    ["./.env", () => readEnvFile(join(ROOT, ".env"))],
+    ["~/.hermes/.env", () => readEnvFile(join(homedir(), ".hermes", ".env"))],
+  ];
+  for (const [name, read] of sources) {
+    const value = read();
+    if (value) return { value, source: name };
+  }
+  return { value: "", source: "none" };
+}
+
+const { value: KEY, source: KEY_SOURCE } = loadKey();
 
 class HttpError extends Error {
   constructor(status, message) {
@@ -85,7 +99,7 @@ async function upstream(path, body, timeoutMs) {
   try {
     return await attempt();
   } catch (error) {
-    if (!KEY) throw new HttpError(503, "no OPENCODE_GO_API_KEY: put it in the environment or ~/.hermes/.env");
+    if (!KEY) throw new HttpError(503, "no OPENCODE_GO_API_KEY: set it in the environment, ./.env or ~/.hermes/.env");
     await new Promise((r) => setTimeout(r, 400));
     return attempt();
   }
@@ -130,7 +144,7 @@ async function judge(profile, traits, options, context, prompt) {
 }
 
 const routes = {
-  "GET /api/health": async () => ({ ok: true, key: Boolean(KEY), generator: MODEL, judge: JUDGE }),
+  "GET /api/health": async () => ({ ok: true, key: Boolean(KEY), keySource: KEY_SOURCE, generator: MODEL, judge: JUDGE }),
 
   "POST /api/profile": async (body) => {
     const profile = text(body.profile, 8000);
@@ -270,5 +284,7 @@ const server = createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Fork → http://localhost:${PORT}  (generator ${MODEL}, judge ${JUDGE}${KEY ? "" : ", NO KEY"})`);
+  console.log(
+    `Fork → http://localhost:${PORT}  (generator ${MODEL}, judge ${JUDGE}, key from ${KEY_SOURCE})`,
+  );
 });
