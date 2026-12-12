@@ -21,14 +21,14 @@ guess up as a prediction: Jev evaluates options, it does not foresee outcomes.
 
 ```bash
 npm install          # once, installs TypeScript
-cp .env.example .env # paste your own OpenCode Go key
 npm start            # builds, then serves http://localhost:5173
 ```
 
-The key never reaches the browser and is never committed. The server looks for
-`OPENCODE_GO_API_KEY` in this order: the environment, `./.env`, then
-`~/.hermes/.env`; `/api/health` reports which one won (`keySource`), never the
-value. Requests go to `https://opencode.ai/inference/go/...`.
+The key lives in `./.env` in this private repo, so pulling is enough to run it.
+The server also takes `OPENCODE_GO_API_KEY` from the environment or
+`~/.hermes/.env` — first non-empty wins — and `/api/health` reports which source
+was used (`keySource`): `environment`, `./.env` or `~/.hermes/.env`. The value
+never reaches the browser, only `https://opencode.ai/inference/go/...`.
 
 ```
 PORT=5173            # server port
@@ -54,22 +54,20 @@ FORK_BASE_URL=https://opencode.ai/inference/go
 - **Copy path** puts the chosen trail on the clipboard as plain text.
 - Everything persists to `localStorage`; corrupt storage salvages what it can.
 
-## Running it as a teammate
-
-The repo ships no key, and a key is tied to one account, so bring your own
-(OpenCode Go, from opencode.ai):
+## Pulling and running it
 
 ```bash
-npm ci
-cp .env.example .env   # paste your OPENCODE_GO_API_KEY
-npm start
+git pull && npm ci && npm start
 ```
 
-Your key pays for your own runs; don't commit it (`.env` is gitignored). Without
-one the app still loads and runs — the pill in the masthead says `no API key` and
-the three POST routes answer `503` with the reason, instead of making numbers up.
-`~/.hermes/.env` is only a convenience for machines that already have Hermes
-installed; `./.env` is the portable option.
+No key to fetch: `.env` is committed so the team gets a working app straight from
+a pull. That also means anyone with read access to this repo, its private forks
+or its history can read the key — if it ever leaves that circle, rotate it at
+opencode.ai (deleting the file later does not remove it from history). To run on
+your own key instead, export `OPENCODE_GO_API_KEY` in your shell: the environment
+wins over the file. Without any key the app still loads — the masthead says
+`no API key` and the POST routes answer `503` with the reason instead of making
+numbers up.
 
 ## Test
 
