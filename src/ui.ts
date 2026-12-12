@@ -13,6 +13,7 @@ export interface ForkState {
   busy: string | null;
   error: string | null;
   health: Health | null;
+  theme: "light" | "dark";
 }
 
 export interface ForkIntents {
@@ -25,6 +26,7 @@ export interface ForkIntents {
   onBack(): void;
   onReset(): void;
   onCopy(): void;
+  onTheme(theme: "light" | "dark"): void;
 }
 
 const IDEAS = [
@@ -99,6 +101,10 @@ export function mountFork(
 
     const tools = el("div", "tools");
     tools.append(statusPill());
+    const theme = button(state.theme === "dark" ? "Light mode" : "Dark mode", "ghost theme-toggle");
+    theme.setAttribute("aria-pressed", String(state.theme === "dark"));
+    theme.addEventListener("click", () => intents.onTheme(state.theme === "dark" ? "light" : "dark"));
+    tools.append(theme);
     const reset = button("Start over", "ghost");
     reset.addEventListener("click", () => {
       if (window.confirm("Wipe the description, the weights and every branch?")) intents.onReset();

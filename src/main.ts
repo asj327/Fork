@@ -15,6 +15,7 @@ import {
 import { mountFork } from "./ui.js";
 
 const STORAGE = "fork.session.v1";
+const THEME_STORAGE = "fork.theme.v1";
 const root = document.getElementById("app");
 if (!root) throw new Error("missing #app");
 
@@ -22,10 +23,12 @@ let session = parseSession(localStorage.getItem(STORAGE));
 let busy: string | null = null;
 let error: string | null = null;
 let healthInfo: Health | null = null;
+let theme: "light" | "dark" = localStorage.getItem(THEME_STORAGE) === "dark" ? "dark" : "light";
+document.documentElement.dataset.theme = theme;
 
 const view = mountFork(
   root,
-  { session, busy, error, health: healthInfo },
+  { session, busy, error, health: healthInfo, theme },
   {
     onRead(profile) {
       void run("reading you", async () => {
@@ -136,11 +139,22 @@ const view = mountFork(
         }
       });
     },
+
+    onTheme(nextTheme) {
+      theme = nextTheme;
+      document.documentElement.dataset.theme = theme;
+      try {
+        localStorage.setItem(THEME_STORAGE, theme);
+      } catch {
+        /* a blocked localStorage must not prevent a theme change */
+      }
+      apply();
+    },
   },
 );
 
 function apply(): void {
-  view.update({ session, busy, error, health: healthInfo });
+  view.update({ session, busy, error, health: healthInfo, theme });
 }
 
 function paint(): void {
